@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "UserPublicProfile": {
+      "title": "UserPublicProfile",
+      "description": "Public player progression, custom avatar configuration, statistics, and unlocked cosmetics (zero PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "isPublicProfile": {
+          "type": "boolean"
+        },
+        "avatar": {
+          "type": "object",
+          "description": "Custom avatar builder configuration (chassis, visor, crest, palette, aura)."
+        },
+        "unlockedCosmetics": {
+          "type": "array",
+          "description": "List of unlocked cosmetic item IDs (max 40)."
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "coins": {
+          "type": "integer"
+        },
+        "matchesPlayed": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "likesReceived": {
+          "type": "integer"
+        },
+        "mostPlayedGame": {
+          "type": "string",
+          "enum": ["none", "vault_heist", "color_surge", "glyph_chain"]
+        },
+        "gameCounts": {
+          "type": "object",
+          "description": "Play count per game mode."
+        },
+        "highScores": {
+          "type": "object",
+          "description": "Best score per game mode."
+        },
+        "completedTaskIds": {
+          "type": "array",
+          "description": "Claimed progressive task IDs (max 50)."
+        },
+        "taskProgress": {
+          "type": "object",
+          "description": "Counters driving progressive task unlocks."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "isPublicProfile",
+        "avatar",
+        "unlockedCosmetics",
+        "xp",
+        "level",
+        "coins",
+        "matchesPlayed",
+        "wins",
+        "likesReceived",
+        "mostPlayedGame",
+        "gameCounts",
+        "highScores",
+        "completedTaskIds",
+        "taskProgress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateSettings": {
+      "title": "UserPrivateSettings",
+      "description": "Private player preferences and email isolated from public leaderboard queries.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "notificationsEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "notificationsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerLike": {
+      "title": "PlayerLike",
+      "description": "Atomic kudos record linking a sender UID to a recipient UID.",
+      "type": "object",
+      "properties": {
+        "fromUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "toUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["fromUid", "toUid", "createdAt"]
+    },
+    "FriendChallenge": {
+      "title": "FriendChallenge",
+      "description": "Custom friend challenge with target score, game selection, and humorous taunt.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 12,
+          "pattern": "^[A-Z0-9]+$"
+        },
+        "creatorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "creatorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "creatorAvatar": {
+          "type": "object"
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["vault_heist", "color_surge", "glyph_chain"]
+        },
+        "targetScore": {
+          "type": "integer"
+        },
+        "taunt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "accepted", "completed"]
+        },
+        "acceptedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "acceptedByName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "winnerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "code",
+        "creatorUid",
+        "creatorName",
+        "creatorAvatar",
+        "gameId",
+        "targetScore",
+        "taunt",
+        "status",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "User-submitted problem reports and help centre feedback (zero PII).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": ["bug", "multiplayer", "controls", "account", "other"]
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["general", "vault_heist", "color_surge", "glyph_chain"]
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "reporterName",
+        "category",
+        "gameId",
+        "subject",
+        "description",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GameReview": {
+      "title": "GameReview",
+      "description": "One-time per-game star rating and optional written review submitted after a match.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reviewerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "gameId": {
+          "type": "string",
+          "enum": ["vault_heist", "color_surge", "glyph_chain"]
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "uid",
+        "reviewerName",
+        "gameId",
+        "rating",
+        "comment",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users_public/{userId}": {
+      "schema": { "$ref": "#/entities/UserPublicProfile" },
+      "description": "Public player profile, stats, avatar, XP, and cosmetics for leaderboard and lobby display."
+    },
+    "/users_private/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateSettings" },
+      "description": "Owner-only PII and notification preferences."
+    },
+    "/likes/{likeId}": {
+      "schema": { "$ref": "#/entities/PlayerLike" },
+      "description": "Kudos records keyed by {fromUid}_{toUid} enforcing 1 like per pair."
+    },
+    "/challenges/{challengeId}": {
+      "schema": { "$ref": "#/entities/FriendChallenge" },
+      "description": "Custom challenges shared with friends or community board."
+    },
+    "/support_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Owner-scoped user problem reports submitted from the Help Centre."
+    },
+    "/game_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/GameReview" },
+      "description": "One-time post-match game ratings and reviews keyed by {uid}_{gameId}."
+    }
+  }
+}

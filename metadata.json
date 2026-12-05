@@ -1,0 +1,8 @@
+{
+  "name": "Squad Pulse ",
+  "description": "Cross-platform multiplayer party arena with 1-4 player team invites, real-time chat, custom avatars, progressive tasks, cloud leaderboards, and friend challenges.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

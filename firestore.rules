@@ -1,0 +1,394 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCompositeId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidAvatar(av) {
+      return av is map
+        && av.keys().hasAll(['chassis', 'visor', 'crest', 'palette', 'aura'])
+        && av.keys().hasOnly(['chassis', 'visor', 'crest', 'palette', 'aura'])
+        && av.chassis is string && av.chassis.size() >= 1 && av.chassis.size() <= 32
+        && av.visor is string && av.visor.size() >= 1 && av.visor.size() <= 32
+        && av.crest is string && av.crest.size() >= 1 && av.crest.size() <= 32
+        && av.palette is string && av.palette.size() >= 1 && av.palette.size() <= 32
+        && av.aura is string && av.aura.size() >= 1 && av.aura.size() <= 32;
+    }
+
+    function isValidGameMap(m) {
+      return m is map
+        && m.keys().hasAll(['vault_heist', 'color_surge', 'glyph_chain'])
+        && m.keys().hasOnly(['vault_heist', 'color_surge', 'glyph_chain'])
+        && m.vault_heist is int && m.vault_heist >= 0 && m.vault_heist <= 10000000
+        && m.color_surge is int && m.color_surge >= 0 && m.color_surge <= 10000000
+        && m.glyph_chain is int && m.glyph_chain >= 0 && m.glyph_chain <= 10000000;
+    }
+
+    function isValidTaskProgress(tp) {
+      return tp is map
+        && tp.keys().hasAll([
+          'matchesPlayed', 'wins', 'likesGiven', 'chatMessages',
+          'vaultCores', 'surgeScore', 'glyphScore', 'squadWins', 'challengesSent'
+        ])
+        && tp.keys().hasOnly([
+          'matchesPlayed', 'wins', 'likesGiven', 'chatMessages',
+          'vaultCores', 'surgeScore', 'glyphScore', 'squadWins', 'challengesSent'
+        ])
+        && tp.matchesPlayed is int && tp.matchesPlayed >= 0 && tp.matchesPlayed <= 1000000
+        && tp.wins is int && tp.wins >= 0 && tp.wins <= 1000000
+        && tp.likesGiven is int && tp.likesGiven >= 0 && tp.likesGiven <= 1000000
+        && tp.chatMessages is int && tp.chatMessages >= 0 && tp.chatMessages <= 1000000
+        && tp.vaultCores is int && tp.vaultCores >= 0 && tp.vaultCores <= 1000000
+        && tp.surgeScore is int && tp.surgeScore >= 0 && tp.surgeScore <= 10000000
+        && tp.glyphScore is int && tp.glyphScore >= 0 && tp.glyphScore <= 10000000
+        && tp.squadWins is int && tp.squadWins >= 0 && tp.squadWins <= 1000000
+        && tp.challengesSent is int && tp.challengesSent >= 0 && tp.challengesSent <= 1000000;
+    }
+
+    function isValidUserPublic(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'isPublicProfile', 'avatar', 'unlockedCosmetics',
+          'xp', 'level', 'coins', 'matchesPlayed', 'wins', 'likesReceived',
+          'mostPlayedGame', 'gameCounts', 'highScores', 'completedTaskIds',
+          'taskProgress', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'isPublicProfile', 'avatar', 'unlockedCosmetics',
+          'xp', 'level', 'coins', 'matchesPlayed', 'wins', 'likesReceived',
+          'mostPlayedGame', 'gameCounts', 'highScores', 'completedTaskIds',
+          'taskProgress', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && data.isPublicProfile is bool && data.isPublicProfile == true
+        && isValidAvatar(data.avatar)
+        && data.unlockedCosmetics is list && data.unlockedCosmetics.size() <= 40
+        && (data.unlockedCosmetics.size() == 0 || (data.unlockedCosmetics[0] is string && data.unlockedCosmetics[0].size() <= 48))
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.level is int && data.level >= 1 && data.level <= 500
+        && data.coins is int && data.coins >= 0 && data.coins <= 10000000
+        && data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000
+        && data.wins is int && data.wins >= 0 && data.wins <= data.matchesPlayed
+        && data.likesReceived is int && data.likesReceived >= 0 && data.likesReceived <= 10000000
+        && data.mostPlayedGame is string && data.mostPlayedGame in ['none', 'vault_heist', 'color_surge', 'glyph_chain']
+        && isValidGameMap(data.gameCounts)
+        && isValidGameMap(data.highScores)
+        && data.completedTaskIds is list && data.completedTaskIds.size() <= 50
+        && (data.completedTaskIds.size() == 0 || (data.completedTaskIds[0] is string && data.completedTaskIds[0].size() <= 48))
+        && isValidTaskProgress(data.taskProgress)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivate(data) {
+      return data.keys().hasAll(['uid', 'email', 'notificationsEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'notificationsEnabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() <= 160
+        && data.notificationsEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLike(data) {
+      return data.keys().hasAll(['fromUid', 'toUid', 'createdAt'])
+        && data.keys().hasOnly(['fromUid', 'toUid', 'createdAt'])
+        && isValidId(data.fromUid)
+        && isValidId(data.toUid)
+        && data.fromUid != data.toUid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChallenge(data) {
+      return data.keys().hasAll([
+          'id', 'code', 'creatorUid', 'creatorName', 'creatorAvatar',
+          'gameId', 'targetScore', 'taunt', 'status',
+          'acceptedByUid', 'acceptedByName', 'winnerUid', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'code', 'creatorUid', 'creatorName', 'creatorAvatar',
+          'gameId', 'targetScore', 'taunt', 'status',
+          'acceptedByUid', 'acceptedByName', 'winnerUid', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.code is string && data.code.size() >= 6 && data.code.size() <= 12 && data.code.matches('^[A-Z0-9]+$')
+        && isValidId(data.creatorUid)
+        && data.creatorName is string && data.creatorName.size() >= 1 && data.creatorName.size() <= 40
+        && isValidAvatar(data.creatorAvatar)
+        && data.gameId is string && data.gameId in ['vault_heist', 'color_surge', 'glyph_chain']
+        && data.targetScore is int && data.targetScore >= 50 && data.targetScore <= 100000
+        && data.taunt is string && data.taunt.size() >= 1 && data.taunt.size() <= 140
+        && data.status is string && data.status in ['open', 'accepted', 'completed']
+        && data.acceptedByUid is string && data.acceptedByUid.size() <= 128
+        && data.acceptedByName is string && data.acceptedByName.size() <= 40
+        && data.winnerUid is string && data.winnerUid.size() <= 128
+        && data.isPublic is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'reporterName', 'category', 'gameId',
+          'subject', 'description', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'reporterName', 'category', 'gameId',
+          'subject', 'description', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.uid)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 40
+        && data.category is string && data.category in ['bug', 'multiplayer', 'controls', 'account', 'other']
+        && data.gameId is string && data.gameId in ['general', 'vault_heist', 'color_surge', 'glyph_chain']
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 80
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 600
+        && data.status is string && data.status in ['open', 'resolved']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameReview(data) {
+      return data.keys().hasAll([
+          'id', 'uid', 'reviewerName', 'gameId', 'rating', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'reviewerName', 'gameId', 'rating', 'comment', 'createdAt', 'updatedAt'
+        ])
+        && isValidCompositeId(data.id)
+        && isValidId(data.uid)
+        && data.reviewerName is string && data.reviewerName.size() >= 1 && data.reviewerName.size() <= 40
+        && data.gameId is string && data.gameId in ['vault_heist', 'color_surge', 'glyph_chain']
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() <= 400
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection validation probe (signed-in users only)
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Public player profiles & community leaderboard (zero PII)
+    match /users_public/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && existing().isPublicProfile == true;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserPublic(incoming())
+        && userId == request.auth.uid
+        && incoming().uid == request.auth.uid
+        && incoming().likesReceived == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserPublic(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner updates their own progression, avatar, cosmetics, and stats
+          (
+            isOwner(userId)
+            && incoming().likesReceived == existing().likesReceived
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'avatar', 'unlockedCosmetics', 'xp', 'level', 'coins',
+              'matchesPlayed', 'wins', 'mostPlayedGame', 'gameCounts', 'highScores',
+              'completedTaskIds', 'taskProgress', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Another verified user grants an atomic +1 Like synced with likes/{fromUid}_{userId}
+          (
+            request.auth.uid != userId
+            && incoming().diff(existing()).affectedKeys().hasOnly(['likesReceived', 'updatedAt'])
+            && incoming().likesReceived == existing().likesReceived + 1
+            && !exists(/databases/$(database)/documents/likes/$(request.auth.uid + '_' + userId))
+            && existsAfter(/databases/$(database)/documents/likes/$(request.auth.uid + '_' + userId))
+          )
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Private PII & notification preferences (strictly owner-only)
+    match /users_private/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserPrivate(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'notificationsEnabled', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+    }
+
+    // Atomic Like records keyed by {fromUid}_{toUid}
+    match /likes/{likeId} {
+      allow get: if isSignedIn() && isValidId(likeId) && (existing().fromUid == request.auth.uid || existing().toUid == request.auth.uid);
+      allow list: if isSignedIn() && existing().fromUid == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(likeId)
+        && isValidLike(incoming())
+        && incoming().fromUid == request.auth.uid
+        && likeId == request.auth.uid + '_' + incoming().toUid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/users_public/$(incoming().toUid))
+        && getAfter(/databases/$(database)/documents/users_public/$(incoming().toUid)).data.likesReceived == get(/databases/$(database)/documents/users_public/$(incoming().toUid)).data.likesReceived + 1;
+
+      allow update, delete: if false;
+    }
+
+    // Custom friend challenges
+    match /challenges/{challengeId} {
+      allow get: if isSignedIn()
+        && isValidId(challengeId)
+        && (existing().isPublic == true || existing().creatorUid == request.auth.uid || existing().acceptedByUid == request.auth.uid);
+
+      allow list: if isSignedIn()
+        && (existing().isPublic == true || existing().creatorUid == request.auth.uid || existing().acceptedByUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(challengeId)
+        && isValidChallenge(incoming())
+        && incoming().id == challengeId
+        && incoming().creatorUid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().acceptedByUid == ''
+        && incoming().acceptedByName == ''
+        && incoming().winnerUid == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(challengeId)
+        && isValidChallenge(incoming())
+        && existing().status != 'completed'
+        && incoming().id == existing().id
+        && incoming().code == existing().code
+        && incoming().creatorUid == existing().creatorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Friend accepts an open challenge
+          (
+            existing().status == 'open'
+            && incoming().status == 'accepted'
+            && request.auth.uid != existing().creatorUid
+            && incoming().acceptedByUid == request.auth.uid
+            && incoming().acceptedByName.size() >= 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedByUid', 'acceptedByName', 'updatedAt'])
+          )
+          ||
+          // Action 2: Participant completes an accepted challenge
+          (
+            existing().status == 'accepted'
+            && incoming().status == 'completed'
+            && (request.auth.uid == existing().creatorUid || request.auth.uid == existing().acceptedByUid)
+            && (incoming().winnerUid == existing().creatorUid || incoming().winnerUid == existing().acceptedByUid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'winnerUid', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(challengeId) && existing().creatorUid == request.auth.uid;
+    }
+
+    // Help Centre user problem reports (strictly owner-scoped, zero PII)
+    match /support_tickets/{ticketId} {
+      allow get: if isSignedIn()
+        && isValidId(ticketId)
+        && existing().uid == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(ticketId)
+        && isValidSupportTicket(incoming())
+        && incoming().id == ticketId
+        && incoming().uid == request.auth.uid
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerified()
+        && isValidId(ticketId)
+        && existing().uid == request.auth.uid;
+    }
+
+    // Post-game reviews & star ratings (keyed strictly by {uid}_{gameId}, once per game)
+    match /game_reviews/{reviewId} {
+      allow get: if isSignedIn()
+        && isValidCompositeId(reviewId)
+        && existing().uid == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().uid == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidCompositeId(reviewId)
+        && isValidGameReview(incoming())
+        && incoming().uid == request.auth.uid
+        && reviewId == request.auth.uid + '_' + incoming().gameId
+        && incoming().id == reviewId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}
